@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "userProfile": {
+      "title": "User Profile",
+      "description": "User profile containing statistics and basic info.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "highestScore": { "type": "number" },
+        "maxNumberReached": { "type": "number" },
+        "totalPlays": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["email", "displayName", "highestScore", "maxNumberReached", "totalPlays", "createdAt", "updatedAt"]
+    },
+    "chatMessage": {
+      "title": "Chat Message",
+      "description": "Global chat messages.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "text": { "type": "string" },
+        "userMaxNumber": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["userId", "displayName", "text", "createdAt"]
+    },
+    "scoreRecord": {
+      "title": "Score Record",
+      "description": "User's score records for the leaderboard.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "score": { "type": "number" },
+        "maxNumberReached": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["userId", "displayName", "score", "maxNumberReached", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "userProfile",
+      "description": "Stores user profiles."
+    },
+    "/chats/{chatId}": {
+      "schema": "chatMessage",
+      "description": "Stores global chat messages."
+    },
+    "/leaderboard/{userId}": {
+      "schema": "scoreRecord",
+      "description": "Stores the user's best score for ranking calculation. Document ID matches userId."
+    }
+  }
+}
