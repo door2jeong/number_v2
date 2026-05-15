@@ -147,7 +147,25 @@ export default function GameScreen() {
         </div>
       </div>
 
-      <div className="relative w-full aspect-square max-w-[400px] mb-8 shrink-0">
+      <div className="w-full max-w-[400px] mb-4 shrink-0 min-h-[72px] flex items-center justify-center">
+        {isPlaying && !isGameOver ? (
+          <div className="flex flex-col items-center pointer-events-none">
+            <span className="text-[10px] uppercase text-cyan-400 font-bold tracking-widest mb-1">FIND</span>
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.8 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.8 }}
+              className="text-cyan-400 neon-cyan font-black italic text-4xl z-10"
+            >
+              {nextNumber}
+            </motion.div>
+          </div>
+        ) : (
+          <div aria-hidden="true" className="h-[56px]" />
+        )}
+      </div>
+
+      <div className="relative w-full aspect-square max-w-[400px] mb-8 mt-2 shrink-0">
         <div className="grid grid-cols-3 gap-3 w-full h-full">
           {isPlaying && !isGameOver ? (
             board.map((num, i) => (
@@ -202,21 +220,6 @@ export default function GameScreen() {
             </motion.div>
           )}
         </div>
-        
-        {/* Floating next number indicator */}
-        {isPlaying && !isGameOver && (
-            <div className="absolute -top-12 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none">
-              <span className="text-[10px] uppercase text-cyan-400 font-bold tracking-widest mb-1">FIND</span>
-              <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.8 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.8 }}
-              className="text-cyan-400 neon-cyan font-black italic text-4xl z-10"
-            >
-                {nextNumber}
-              </motion.div>
-            </div>
-        )}
       </div>
     </div>
   );
