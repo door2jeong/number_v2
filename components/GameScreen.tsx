@@ -73,21 +73,30 @@ export default function GameScreen() {
            });
            
            if (finalScore > prevHighScore) {
-             transaction.set(rankRef, {
-               uid: user.uid,
-               displayName: userProfile.displayName,
-               photoURL: userProfile.photoURL,
-               maxNumberReached: newMaxNumber,
-               score: newHighScore,
-               updatedAt: serverTimestamp()
-             });
+            if (rankDoc.exists()) {
+              transaction.update(rankRef, {
+                displayName: userProfile.displayName,
+                score: newHighScore,
+                maxNumberReached: newMaxNumber,
+                updatedAt: serverTimestamp()
+              });
+            } else {
+              transaction.set(rankRef, {
+                userId: user.uid,
+                displayName: userProfile.displayName,
+                maxNumberReached: newMaxNumber,
+                score: newHighScore,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              });
+            }
            } else if (!rankDoc.exists()) {
              transaction.set(rankRef, {
-               uid: user.uid,
+              userId: user.uid,
                displayName: userProfile.displayName,
-               photoURL: userProfile.photoURL,
                maxNumberReached: newMaxNumber,
                score: newHighScore,
+              createdAt: serverTimestamp(),
                updatedAt: serverTimestamp()
              });
            }

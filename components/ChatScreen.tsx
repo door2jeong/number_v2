@@ -9,7 +9,8 @@ import { motion } from 'motion/react';
 
 interface ChatMessage {
   id: string;
-  uid: string;
+  userId: string;
+  uid?: string;
   displayName: string;
   text: string;
   createdAt: any;
@@ -54,7 +55,7 @@ export default function ChatScreen() {
     setIsSending(true);
     try {
       await addDoc(collection(db, 'chats'), {
-        uid: user.uid,
+        userId: user.uid,
         displayName: userProfile.displayName,
         text: input.trim(),
         createdAt: serverTimestamp(),
@@ -93,7 +94,7 @@ export default function ChatScreen() {
            </div>
         )}
         {messages.map((msg) => {
-            const isMe = msg.uid === user.uid;
+            const isMe = (msg.userId ?? msg.uid) === user.uid;
             const superRank = msg.userMaxNumber >= 150;
             const topRank = msg.userMaxNumber >= 100 && !superRank;
             return (

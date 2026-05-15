@@ -6,9 +6,9 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 interface UserProfile {
   uid: string;
-  email: string | null;
+  email: string;
   displayName: string;
-  photoURL: string | null;
+  photoURL: string;
   maxNumberReached: number;
   highestScore: number;
   totalPlays: number;
@@ -41,31 +41,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setUser(user);
-      if (user) {
-        const userRef = doc(db, 'users', user.uid);
-        const docSnap = await getDoc(userRef);
-        
-        if (docSnap.exists()) {
-          setUserProfile(docSnap.data() as UserProfile);
+      try {
+        if (user) {
+          const userRef = doc(db, 'users', user.uid);
+          const docSnap = await getDoc(userRef);
+          
+          if (docSnap.exists()) {
+            setUserProfile(docSnap.data() as UserProfile);
+          } else {
+            const newProfile: UserProfile = {
+              uid: user.uid,
+              email: user.email ?? '',
+              displayName: user.displayName || `User_${user.uid.slice(0, 5)}`,
+              photoURL: user.photoURL ?? '',
+              maxNumberReached: 0,
+              highestScore: 0,
+              totalPlays: 0,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            };
+            await setDoc(userRef, newProfile);
+            setUserProfile(newProfile);
+          }
         } else {
-          const newProfile: UserProfile = {
+          setUserProfile(null);
+        }
+      } catch (error) {
+        console.error('Error loading user profile', error);
+        if (user) {
+          setUserProfile({
             uid: user.uid,
-            email: user.email,
+            email: user.email ?? '',
             displayName: user.displayName || `User_${user.uid.slice(0, 5)}`,
-            photoURL: user.photoURL,
-            maxNumberReached: 1,
+            photoURL: user.photoURL ?? '',
+            maxNumberReached: 0,
             highestScore: 0,
             totalPlays: 0,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp()
-          };
-          await setDoc(userRef, newProfile);
-          setUserProfile(newProfile);
+            createdAt: null,
+            updatedAt: null
+          });
+        } else {
+          setUserProfile(null);
         }
-      } else {
-        setUserProfile(null);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
     return () => unsubscribe();
   }, []);

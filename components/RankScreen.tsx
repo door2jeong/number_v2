@@ -7,7 +7,9 @@ import { cn } from '@/lib/utils';
 import { motion } from 'motion/react';
 
 interface LeaderboardEntry {
-  uid: string;
+  id: string;
+  userId: string;
+  uid?: string;
   displayName: string;
   photoURL: string | null;
   maxNumberReached: number;
@@ -29,7 +31,7 @@ export default function RankScreen() {
         const querySnapshot = await getDocs(q);
         const users: LeaderboardEntry[] = [];
         querySnapshot.forEach((doc) => {
-          users.push(doc.data() as LeaderboardEntry);
+          users.push({ id: doc.id, ...doc.data() } as LeaderboardEntry);
         });
         setTopUsers(users);
       } catch (error) {
@@ -61,7 +63,7 @@ export default function RankScreen() {
               
               return (
               <motion.div
-                key={user.uid}
+                key={user.id}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.05 }}
