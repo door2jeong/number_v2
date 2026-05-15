@@ -17,6 +17,8 @@ export default function GameScreen() {
   const [board, setBoard] = useState<number[]>([]);
   
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const scoreRef = useRef(0);
+  const nextNumberRef = useRef(1);
 
   const startGame = () => {
     setIsPlaying(true);
@@ -24,13 +26,15 @@ export default function GameScreen() {
     setTimeLeft(60);
     setScore(0);
     setNextNumber(1);
+    scoreRef.current = 0;
+    nextNumberRef.current = 1;
     generateBoard(1);
     
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = setInterval(() => {
       setTimeLeft(prev => {
         if (prev <= 1) {
-          endGame(0);
+          endGame();
           return 0;
         }
         return prev - 1;
@@ -38,22 +42,20 @@ export default function GameScreen() {
     }, 1000);
   };
 
-  const endGame = async (currentScore: number) => {
+  const endGame = async () => {
     setIsPlaying(false);
     setIsGameOver(true);
     if (timerRef.current) clearInterval(timerRef.current);
     
     if (user && userProfile) {
-      const finalScore = score !== 0 ? score : currentScore;
-      const finalMaxNumber = nextNumber;
+      const finalScore = scoreRef.current;
+      const finalMaxNumber = nextNumberRef.current;
+      const reachedNumber = Math.max(0, finalMaxNumber - 1);
       
       try {
         const userRef = doc(db, 'users', user.uid);
-        const rankRef = doc(db, 'leaderboard', user.uid);
-        
         await runTransaction(db, async (transaction) => {
            const userDoc = await transaction.get(userRef);
-           const rankDoc = await transaction.get(rankRef);
            
            if (!userDoc.exists()) return;
            
@@ -62,7 +64,7 @@ export default function GameScreen() {
            const prevHighScore = data.highestScore || 0;
            const prevTotalPlays = data.totalPlays || 0;
            
-           const newMaxNumber = Math.max(prevMaxNumber, finalMaxNumber - 1);
+           const newMaxNumber = Math.max(prevMaxNumber, reachedNumber);
            const newHighScore = Math.max(prevHighScore, finalScore);
            
            transaction.update(userRef, {
@@ -72,37 +74,40 @@ export default function GameScreen() {
              updatedAt: serverTimestamp()
            });
            
-           if (finalScore > prevHighScore) {
-            if (rankDoc.exists()) {
-              transaction.update(rankRef, {
-                displayName: userProfile.displayName,
-                score: newHighScore,
-                maxNumberReached: newMaxNumber,
-                updatedAt: serverTimestamp()
-              });
-            } else {
-              transaction.set(rankRef, {
-                userId: user.uid,
-                displayName: userProfile.displayName,
-                maxNumberReached: newMaxNumber,
-                score: newHighScore,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp()
-              });
-            }
-           } else if (!rankDoc.exists()) {
-             transaction.set(rankRef, {
-              userId: user.uid,
-               displayName: userProfile.displayName,
-               maxNumberReached: newMaxNumber,
-               score: newHighScore,
-              createdAt: serverTimestamp(),
-               updatedAt: serverTimestamp()
-             });
-           }
         });
       } catch (error) {
-        console.error("Failed to update profile", error);
+        console.error("Failed to update user stats", error);
+      }
+
+      try {
+        const rankRef = doc(db, 'leaderboard', user.uid);
+        await runTransaction(db, async (transaction) => {
+          const rankDoc = await transaction.get(rankRef);
+
+          if (rankDoc.exists()) {
+            const rankData = rankDoc.data();
+            const prevScore = rankData.score || 0;
+            const prevMaxNumber = rankData.maxNumberReached || 0;
+
+            transaction.update(rankRef, {
+              displayName: userProfile.displayName,
+              score: Math.max(prevScore, finalScore),
+              maxNumberReached: Math.max(prevMaxNumber, reachedNumber),
+              updatedAt: serverTimestamp()
+            });
+          } else {
+            transaction.set(rankRef, {
+              userId: user.uid,
+              displayName: userProfile.displayName,
+              maxNumberReached: reachedNumber,
+              score: finalScore,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+          }
+        });
+      } catch (error) {
+        console.error("Failed to update leaderboard", error);
       }
     }
   };
@@ -123,9 +128,14 @@ export default function GameScreen() {
     if (!isPlaying || isGameOver) return;
     
     if (num === nextNumber) {
-      setScore(prev => prev + 10);
+      setScore(prev => {
+        const newScore = prev + 10;
+        scoreRef.current = newScore;
+        return newScore;
+      });
       setNextNumber(prev => {
         const next = prev + 1;
+        nextNumberRef.current = next;
         generateBoard(next);
         return next;
       });

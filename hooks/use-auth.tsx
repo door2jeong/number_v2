@@ -20,6 +20,7 @@ interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
+  authError: string | null;
   signInWithGoogle: () => Promise<void>;
   signOutUser: () => Promise<void>;
 }
@@ -30,11 +31,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     // Handle redirect completion errors on return from Google login.
     getRedirectResult(auth).catch((error) => {
       console.error('Error completing Google redirect sign-in', error);
+      const message = error?.code === 'auth/unauthorized-domain'
+        ? '현재 도메인이 Firebase 인증 허용 도메인에 등록되지 않았습니다.'
+        : '구글 로그인 완료 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+      setAuthError(message);
     });
   }, []);
 
@@ -42,6 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setUser(user);
       try {
+        setAuthError(null);
         if (user) {
           const userRef = doc(db, 'users', user.uid);
           const docSnap = await getDoc(userRef);
@@ -68,6 +75,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (error) {
         console.error('Error loading user profile', error);
+        setAuthError('로그인 후 사용자 프로필을 불러오지 못했습니다.');
         if (user) {
           setUserProfile({
             uid: user.uid,
@@ -93,9 +101,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
     try {
+      setAuthError(null);
       await signInWithRedirect(auth, provider);
     } catch (error) {
       console.error('Error signing in with Google', error);
+      const message = (error as { code?: string })?.code === 'auth/unauthorized-domain'
+        ? '현재 도메인이 Firebase 인증 허용 도메인에 등록되지 않았습니다.'
+        : '구글 로그인 시작에 실패했습니다. 다시 시도해 주세요.';
+      setAuthError(message);
     }
   };
 
@@ -108,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, userProfile, loading, signInWithGoogle, signOutUser }}>
+    <AuthContext.Provider value={{ user, userProfile, loading, authError, signInWithGoogle, signOutUser }}>
       {children}
     </AuthContext.Provider>
   );

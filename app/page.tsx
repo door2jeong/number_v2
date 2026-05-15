@@ -11,9 +11,14 @@ import { cn } from '@/lib/utils';
 type Tab = 'game' | 'chat' | 'rank' | 'profile';
 
 export default function Home() {
-  const { user, userProfile, signInWithGoogle, loading } = useAuth();
+  const { user, userProfile, signInWithGoogle, loading, authError } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>('game');
   const [isClient, setIsClient] = useState(false);
+  const profileDisplayName = userProfile?.displayName || user?.displayName || '익명 사용자';
+  const profilePhotoURL = userProfile?.photoURL || user?.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${user?.uid || 'guest'}`;
+  const profileLevel = userProfile?.maxNumberReached || 0;
+  const profileScore = userProfile?.highestScore || 0;
+  const profileTotalPlays = userProfile?.totalPlays || 0;
 
   useEffect(() => {
     setIsClient(true);
@@ -45,6 +50,9 @@ export default function Home() {
              </button>
           )}
         </div>
+        {authError && (
+          <p className="mt-3 text-[11px] text-pink-400 font-semibold">{authError}</p>
+        )}
       </header>
 
       {/* 2. Main Content Area */}
@@ -93,15 +101,15 @@ export default function Home() {
             >
                <User size={48} className="text-slate-500 mb-4 opacity-50" />
                <h2 className="text-xl font-bold text-slate-200 mb-2">마이페이지</h2>
-               {userProfile ? (
+               {user ? (
                  <div className="flex flex-col items-center gap-2 mt-4 glass-card p-6 rounded-3xl w-full">
-                    <img src={userProfile.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${user?.uid}`} className="w-20 h-20 rounded-full mb-2 bg-[#050507] object-cover border border-white/10 shadow-lg" alt="profile" />
+                    <img src={profilePhotoURL} className="w-20 h-20 rounded-full mb-2 bg-[#050507] object-cover border border-white/10 shadow-lg" alt="profile" />
                     
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-xl text-slate-200">{userProfile.displayName}</span>
+                      <span className="font-bold text-xl text-slate-200">{profileDisplayName}</span>
                       <button 
                         onClick={async () => {
-                          const newName = prompt('새로운 닉네임을 입력하세요 (최대 15자):', userProfile.displayName);
+                          const newName = prompt('새로운 닉네임을 입력하세요 (최대 15자):', profileDisplayName);
                           if (newName && newName.trim().length > 0 && newName.trim().length <= 15 && user) {
                             try {
                               const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore');
@@ -110,7 +118,7 @@ export default function Home() {
                                 displayName: newName.trim(),
                                 updatedAt: serverTimestamp()
                               });
-                              if(userProfile.highestScore > 0) {
+                              if(profileScore > 0) {
                                 await updateDoc(doc(db, 'leaderboard', user.uid), {
                                   displayName: newName.trim(),
                                   updatedAt: serverTimestamp()
@@ -132,16 +140,16 @@ export default function Home() {
                     <div className="flex gap-4 mt-4 w-full">
                        <div className="flex-1 glass-card p-4 rounded-2xl relative overflow-hidden">
                          <div className="text-xs text-slate-500 font-bold mb-1">최고 레벨</div>
-                         <div className="text-2xl font-black text-[#00f3ff] neon-cyan">{userProfile.maxNumberReached || 0}</div>
+                         <div className="text-2xl font-black text-[#00f3ff] neon-cyan">{profileLevel}</div>
                        </div>
                        <div className="flex-1 glass-card p-4 rounded-2xl relative overflow-hidden">
                          <div className="text-xs text-slate-500 font-bold mb-1">최고 점수</div>
-                         <div className="text-2xl font-black text-pink-500 neon-pink">{userProfile.highestScore || 0}</div>
+                         <div className="text-2xl font-black text-pink-500 neon-pink">{profileScore}</div>
                        </div>
                     </div>
                     <div className="flex-1 glass-card p-4 rounded-2xl w-full mt-4">
                        <div className="text-xs text-slate-500 font-bold mb-1">총 플레이 횟수</div>
-                       <div className="text-xl font-black text-slate-200">{userProfile.totalPlays || 0}</div>
+                       <div className="text-xl font-black text-slate-200">{profileTotalPlays}</div>
                     </div>
                     
                     <button 
@@ -180,19 +188,19 @@ export default function Home() {
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 p-0.5">
               <div className="w-full h-full bg-[#0a0a0c] rounded-full flex items-center justify-center overflow-hidden">
-                 {userProfile?.photoURL ? (
-                    <img src={userProfile.photoURL} alt="profile" className="w-full h-full object-cover" />
+                 {profilePhotoURL ? (
+                    <img src={profilePhotoURL} alt="profile" className="w-full h-full object-cover" />
                  ) : (
                     <User size={20} className="text-slate-300" />
                  )}
               </div>
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-slate-200 text-sm">{userProfile?.displayName || '익명 (로그인 필요)'}</span>
+              <span className="font-bold text-slate-200 text-sm">{profileDisplayName}</span>
               <div className="flex items-center gap-2 text-[10px] font-bold mt-0.5">
-                <span className="text-cyan-400">Level {userProfile?.maxNumberReached || 0}</span>
+                <span className="text-cyan-400">Level {profileLevel}</span>
                 <span className="text-slate-500">•</span>
-                <span className="text-slate-400">Score {userProfile?.highestScore || 0}</span>
+                <span className="text-slate-400">Score {profileScore}</span>
               </div>
             </div>
           </div>
